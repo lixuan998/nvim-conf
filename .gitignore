@@ -6,3 +6,9 @@ debug
 foo.*
 *.log
 data
+.DS_Store
+*.swp
+*.swo
+.env
+.env.*
+.lazy.lua
