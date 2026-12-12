@@ -2,27 +2,57 @@
 
 个人 LazyVim 配置。已在 macOS、Neovim 0.12.6 上测试。保留 4 空格缩进、Tokyo Night、原生标记与书签、Remote SSH，以及 Rust、Go、C/C++ 开发配置。
 
-## 首次安装
+## 安装 LazyVim 和个人配置
 
-建议使用 Neovim 0.12.6、Git、curl、unzip、tar、C 编译器、make、ripgrep、fd 和 tree-sitter CLI。部分 Mason 工具还需要 Node.js/npm 和 Go。终端建议使用 Nerd Font。
+这套配置基于 [LazyVim](https://github.com/LazyVim/LazyVim)。**必须安装 LazyVim，以下脚本会自动完成安装。** 首次启动时，`lua/config/lazy.lua` 会下载插件管理器 lazy.nvim，再由它安装 LazyVim、`lazyvim.json` 启用的扩展和个人插件。无需另外克隆 LazyVim/starter。
 
-在 macOS 或 Linux 执行以下命令。若目标目录已有配置，先退出 Neovim 并自行备份。git clone 会拒绝覆盖非空目录。
+先安装带 LuaJIT 的 Neovim 0.11.2 或更高版本（建议 0.12.6）、Git 2.19+，确保终端能运行 `nvim` 和 `git` 并访问 GitHub。准备好 C 编译器和 tree-sitter CLI 用于编译解析器。搜索建议安装 ripgrep、fd，部分 Mason 工具需要 curl、unzip、tar、make、Node.js/npm 或 Go。建议使用 Nerd Font。
+
+### 一键应用
+
+退出所有 Neovim 实例。下载仓库中的 `install.lua` 后，在文件所在目录运行下方命令。macOS、Linux、Windows 使用相同入口，无需单独安装 Lua。
 
 ```sh
-dir="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
-git clone --branch main https://github.com/lixuan998/nvim-conf.git "$dir" &&
-  nvim --headless "+Lazy! restore" +qa
+nvim -l install.lua
 ```
 
-打开 nvim，等待 Mason 和 Treesitter 完成安装。执行 `:checkhealth lazy`、`:Mason` 检查依赖。进入项目打开源文件，通过 `:LspInfo` 确认语言服务连接，再按 Space s s 查看符号。
+公开仓库也可以直接使用以下命令下载并执行脚本。私有仓库请通过已登录的 GitHub 下载脚本，并确保 Git 有读取权限。
 
-## 同步
-
-在其他设备上关闭编辑器，执行以下命令，再重新打开。
+**macOS / Linux**
 
 ```sh
-git -C "${XDG_CONFIG_HOME:-$HOME/.config}/nvim" pull --ff-only &&
-  nvim --headless "+Lazy! restore" +qa
+( f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL https://raw.githubusercontent.com/lixuan998/nvim-conf/main/install.lua -o "$f" && nvim -l "$f" )
+```
+
+**Windows PowerShell**
+
+```powershell
+$f = [IO.Path]::GetTempFileName()
+try {
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/lixuan998/nvim-conf/main/install.lua' -OutFile $f -ErrorAction Stop
+    nvim -l $f
+    if ($LASTEXITCODE -ne 0) { throw 'LazyVim installation failed' }
+} finally { Remove-Item -LiteralPath $f -Force }
+```
+
+脚本读取 Neovim 的 `stdpath("config")`，遵循 XDG_CONFIG_HOME 和 NVIM_APPNAME。默认路径如下。
+
+| 系统 | 配置目录 |
+| --- | --- |
+| macOS / Linux | `~/.config/nvim` |
+| Windows | `%LOCALAPPDATA%\nvim` |
+
+脚本先克隆 main，再将已有配置整体移到同级的 `nvim-install-随机字符/backup`。若已有配置指向本仓库的 HTTPS 地址，脚本会检查工作区和分支，遇到未提交修改或未推送提交时停止。符号链接需自行处理。插件校验失败会尝试按锁文件恢复，仍失败则还原原配置目录。插件数据目录和 Mason 工具不在备份范围内。
+
+看到 `LazyVim ready` 后启动 nvim，等待 Mason 和 Treesitter 完成安装。用 `:Lazy` 检查 LazyVim，运行 `:checkhealth lazy` 和 `:Mason` 检查依赖。打开项目源文件后，用 `:LspInfo` 检查语言服务，再按 Space s s 查看符号。
+
+## 后续同步
+
+关闭 Neovim 后，在现有配置目录运行以下命令。Git 拉取成功后再执行第二行。
+
+```sh
+git pull --ff-only
+nvim --headless "+Lazy! restore" +qa
 ```
 
 修改配置后检查 git status 和 git diff，提交修改并 git push。主动升级插件时使用 `:Lazy update`，验证后一起提交 lazy-lock.json 和有变化的 lazyvim.json。锁文件固定插件提交，Mason 工具、解析器和外部程序需分别安装。
